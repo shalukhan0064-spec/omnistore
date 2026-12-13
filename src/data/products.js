@@ -10,3 +10,4 @@ const products = [
   { id: 8, title: "Yoga Mat", price: 699, category: "Fitness", image: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRAzUm3dXPMS1pIfNNb5QUsNv69c3U8rPe9atsikn92oQ&s=10", onSale: false },
   { id: 9, title: "Water Bottle", price: 499, category: "Fitness", image: "https://www.hydroflask.com/media/catalog/product/cache/ef44053c1b035a21fa7489355be6a5ac/w/t/wt32cfs346-studio-straight.jpg", onSale: true },
 ];
+export default products;
