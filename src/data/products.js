@@ -1,5 +1,5 @@
 const products = [
-  { id: 1, title: "Wireless Headphones", price: 2499, category: "Electronics", image: "https://store.storeimages.cdn-apple.com/1/as-images.apple.com/is/MQTQ3?wid=1144&hei=1144&fmt=jpeg&qlt=90&.v=dkp4djAxbna1NnpYWDIvVklnLzRpUWtuVHYzMERCZURia3c5SzJFOTlPZ3oveDdpQVpwS0ltY2w2UW05aU90T1lYTmlwOFY3ZXdFd0FRY2dWaUc5UlE", onSale: true },
+  { id: 1, title: "Wireless Headphones", price: 2499, category: "Electronics", image: "https://store.storeimages.cdn-apple.com/1/as-images.apple.com/is/MQTQ3?wid=1144&hei=1144&fmt=jpeg&qlt=90&.v=dkp4djAxbnA1NnpYWDIvVklnLzRpUWtuVHYzMERCZURia3c5SzJFOTlPZ3oveDdpQVpwS0ltY2w2UW05aU90T1lYTmlwOFY3ZXdFd0FRY2dWaUc5UlE", onSale: true },
   { id: 2, title: "Smart Watch", price: 3999, category: "Electronics", image: "https://www.titan.co.in/on/demandware.static/-/Sites-titan-master-catalog/default/dw66fe4c98/images/Titan/Catalog/90188AP06_1.jpg", onSale: false },
   { id: 3, title: "Running Shoes", price: 1999, category: "Fashion", image: "https://www.campusshoes.com/cdn/shop/files/RELTO_22G-13421_LGREY-BLACK_01.webp?v=1764915798", onSale: true },
   { id: 4, title: "Backpack", price: 1299, category: "Fashion", image: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSu9w3YHeTIsYcDHFVQIIEAPOeEWbXh2tHWY99lMQvPyzwQgFGArgMMKNMo&s=10", onSale: false },
