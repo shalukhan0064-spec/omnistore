@@ -1,4 +1,6 @@
-function ProductCard({ product }) {
+import { formatPrice } from "../utils";
+
+function ProductCard({ product, onAddToCart }) {
   const { title, price, category, image, onSale } = product;
 
   return (
@@ -8,9 +10,10 @@ function ProductCard({ product }) {
       <div className="card-body">
         <p className="category">{category}</p>
         <h3>{title}</h3>
-        <p className="price">
-          {price.toLocaleString("en-IN", { style: "currency", currency: "INR" })}
-        </p>
+        <p className="price">{formatPrice(price)}</p>
+        <button className="add-btn" onClick={() => onAddToCart(product)}>
+          Add to cart
+        </button>
       </div>
     </div>
   );
