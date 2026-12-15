@@ -1,1 +1,1 @@
-export const formatPrice = (price) => `₹${price.toLocaleString("en-IN")}`;
+export const formatPrice = (price) => `$${price.toFixed(2)}`;
