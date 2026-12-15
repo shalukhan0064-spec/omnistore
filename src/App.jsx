@@ -51,21 +51,28 @@ function App() {
       .catch(() => {}); // the grid still works without the filter
   }, []);
 
-  // Load every product once, so search and category both look at the full list
+  // Default list: first 30 products. A search or a category asks the API for those instead.
   useEffect(() => {
     let ignore = false;
+    const q = search.trim();
+    let url = `${API}?limit=30`;
+    if (q) url = `${API}/search?q=${encodeURIComponent(q)}&limit=0`;
+    else if (category !== "All") url = `${API}/category/${category}`;
+
     setLoading(true);
     setError("");
-    fetch(`${API}?limit=0&select=title,price,category,thumbnail,brand,tags`)
-      .then((res) => {
-        if (!res.ok) throw new Error();
-        return res.json();
-      })
-      .then((data) => !ignore && setProducts(data.products))
-      .catch(() => !ignore && setError("Couldn't load products. Check your connection and reload."))
-      .finally(() => !ignore && setLoading(false));
-    return () => { ignore = true; };
-  }, []);
+    const timer = setTimeout(() => {
+      fetch(url)
+        .then((res) => {
+          if (!res.ok) throw new Error();
+          return res.json();
+        })
+        .then((data) => !ignore && setProducts(data.products))
+        .catch(() => !ignore && setError("Couldn't load products. Check your connection and reload."))
+        .finally(() => !ignore && setLoading(false));
+    }, q ? 300 : 0); // small pause while the person is still typing
+    return () => { ignore = true; clearTimeout(timer); };
+  }, [search, category]);
 
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
@@ -113,19 +120,10 @@ function App() {
   const discount = (subtotal * percent) / 100;
   const total = subtotal - discount;
 
-  // Search looks at title, brand, category and tags of every product.
-  // Typing in the search box clears the category so nothing is hidden.
-  const words = search.trim().toLowerCase().split(/\s+/).filter(Boolean);
-  const matches = products.filter((p) => {
-    if (category !== "All" && p.category !== category) return false;
-    const text = [p.title, p.brand, p.category.replace(/-/g, " "), ...(p.tags || [])]
-      .filter(Boolean)
-      .join(" ")
-      .toLowerCase();
-    return words.every((w) => text.includes(w));
-  });
-  // Without a search or category, show the first 30 products
-  const visibleProducts = words.length === 0 && category === "All" ? matches.slice(0, 30) : matches;
+  // The API already returns the right products. If a search and a category are both
+  // chosen, keep only the products of that category.
+  const visibleProducts =
+    category === "All" ? products : products.filter((p) => p.category === category);
 
   const home = (
     <>
