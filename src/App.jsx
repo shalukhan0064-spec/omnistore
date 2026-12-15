@@ -6,6 +6,9 @@ import Header from "./components/Header";
 import ProductGrid from "./components/ProductGrid";
 import Cart from "./components/Cart";
 import Footer from "./components/Footer";
+import Login from "./components/Login";
+import PromoBanner from "./components/PromoBanner";
+import { COUPONS } from "./utils";
 import "./App.css";
 
 const API = "https://dummyjson.com/products";
@@ -28,57 +31,11 @@ function useSaved(key, fallback) {
   return [value, setValue];
 }
 
-// Demo login: the OTP is shown on screen, no SMS is sent
-function Login({ onLogin }) {
-  const [mobile, setMobile] = useState("");
-  const [code, setCode] = useState("");
-  const [otp, setOtp] = useState("");
-  const [error, setError] = useState("");
-
-  const sendOtp = (e) => {
-    e.preventDefault();
-    if (!/^[6-9]\d{9}$/.test(mobile)) return setError("Enter a valid 10-digit mobile number.");
-    setCode(String(Math.floor(100000 + Math.random() * 900000)));
-    setOtp("");
-    setError("");
-  };
-
-  const verify = (e) => {
-    e.preventDefault();
-    if (otp !== code) return setError("Wrong OTP. Check the code and try again.");
-    onLogin(mobile);
-  };
-
-  const digits = (v) => v.replace(/\D/g, "");
-
-  return (
-    <form className="login" onSubmit={code ? verify : sendOtp}>
-      <h2>{code ? "Enter OTP" : "Register or log in"}</h2>
-      {code ? (
-        <>
-          <p>Demo OTP (no SMS is sent): <strong>{code}</strong></p>
-          <input className="search" inputMode="numeric" maxLength={6} aria-label="OTP"
-            placeholder="6-digit OTP" value={otp} onChange={(e) => setOtp(digits(e.target.value))} />
-        </>
-      ) : (
-        <input className="search" type="tel" inputMode="numeric" maxLength={10} aria-label="Mobile number"
-          placeholder="Mobile number" value={mobile} onChange={(e) => setMobile(digits(e.target.value))} />
-      )}
-      {error && <p className="error" role="alert">{error}</p>}
-      <button className="add-btn">{code ? "Verify OTP" : "Send OTP"}</button>
-      {code && (
-        <button type="button" className="link-btn" onClick={() => { setCode(""); setError(""); }}>
-          Change number
-        </button>
-      )}
-    </form>
-  );
-}
-
 function App() {
   const [cart, setCart] = useSaved("cart-v3", []);
   const [user, setUser] = useSaved("user", null);
   const [theme, setTheme] = useSaved("theme", "light");
+  const [coupon, setCoupon] = useSaved("coupon", "");
   const navigate = useNavigate();
   const [search, setSearch] = useState("");
   const [category, setCategory] = useState("All");
@@ -94,11 +51,12 @@ function App() {
       .catch(() => {}); // the grid still works without the filter
   }, []);
 
+  // Load every product once, so search and category both look at the full list
   useEffect(() => {
-    let ignore = false; // skip a slow reply for an old category
+    let ignore = false;
     setLoading(true);
     setError("");
-    fetch(category === "All" ? `${API}?limit=30` : `${API}/category/${category}`)
+    fetch(`${API}?limit=0&select=title,price,category,thumbnail,brand,tags`)
       .then((res) => {
         if (!res.ok) throw new Error();
         return res.json();
@@ -107,7 +65,7 @@ function App() {
       .catch(() => !ignore && setError("Couldn't load products. Check your connection and reload."))
       .finally(() => !ignore && setLoading(false));
     return () => { ignore = true; };
-  }, [category]);
+  }, []);
 
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
@@ -142,18 +100,39 @@ function App() {
 
   const handleRemove = (id) => setCart((prev) => prev.filter((item) => item.id !== id));
 
-  const cartCount = cart.reduce((sum, item) => sum + item.qty, 0);
-  const cartTotal = cart.reduce((sum, item) => sum + item.price * item.qty, 0);
+  const applyCoupon = (raw) => {
+    const code = raw.trim().toUpperCase();
+    if (!COUPONS[code]) return false;
+    setCoupon(code);
+    return true;
+  };
 
-  const visibleProducts = products.filter((p) =>
-    p.title.toLowerCase().includes(search.trim().toLowerCase())
-  );
+  const percent = COUPONS[coupon] || 0;
+  const cartCount = cart.reduce((sum, item) => sum + item.qty, 0);
+  const subtotal = cart.reduce((sum, item) => sum + item.price * item.qty, 0);
+  const discount = (subtotal * percent) / 100;
+  const total = subtotal - discount;
+
+  // Search looks at title, brand, category and tags of every product.
+  // Typing in the search box clears the category so nothing is hidden.
+  const words = search.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  const matches = products.filter((p) => {
+    if (category !== "All" && p.category !== category) return false;
+    const text = [p.title, p.brand, p.category.replace(/-/g, " "), ...(p.tags || [])]
+      .filter(Boolean)
+      .join(" ")
+      .toLowerCase();
+    return words.every((w) => text.includes(w));
+  });
+  // Without a search or category, show the first 30 products
+  const visibleProducts = words.length === 0 && category === "All" ? matches.slice(0, 30) : matches;
 
   const home = (
     <>
+      <PromoBanner />
       <h2>All Products</h2>
-      <input className="search" type="search" placeholder="Search products"
-        value={search} onChange={(e) => setSearch(e.target.value)} />
+      <input className="search" type="search" placeholder="Search products, brands or categories"
+        value={search} onChange={(e) => { setSearch(e.target.value); setCategory("All"); }} />
       <select className="search" aria-label="Category" value={category}
         onChange={(e) => setCategory(e.target.value)}>
         <option value="All">All categories</option>
@@ -189,7 +168,18 @@ function App() {
             <Route path="/" element={home} />
             <Route path="/product/:id" element={<ProductDetail onAddToCart={handleAddToCart} />} />
             <Route path="/cart" element={
-              <Cart cart={cart} total={cartTotal} onChangeQty={handleChangeQty} onRemove={handleRemove} />
+              <Cart
+                cart={cart}
+                subtotal={subtotal}
+                discount={discount}
+                total={total}
+                coupon={coupon}
+                percent={percent}
+                onApplyCoupon={applyCoupon}
+                onRemoveCoupon={() => setCoupon("")}
+                onChangeQty={handleChangeQty}
+                onRemove={handleRemove}
+              />
             } />
             <Route path="*" element={
               <div className="no-results">
