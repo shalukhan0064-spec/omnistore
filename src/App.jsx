@@ -1,13 +1,14 @@
 import { useEffect, useState } from "react";
 import { flushSync } from "react-dom";
+import { Routes, Route, Link, useNavigate } from "react-router-dom";
+import ProductDetail from "./components/ProductDetail";
 import Header from "./components/Header";
 import ProductGrid from "./components/ProductGrid";
 import Cart from "./components/Cart";
 import Footer from "./components/Footer";
-import products from "./data/products";
 import "./App.css";
 
-const categories = ["All", ...new Set(products.map((p) => p.category))];
+const API = "https://dummyjson.com/products";
 
 function load(key, fallback) {
   try {
@@ -75,25 +76,42 @@ function Login({ onLogin }) {
 }
 
 function App() {
-  const [cart, setCart] = useSaved("cart", []);
+  const [cart, setCart] = useSaved("cart-v3", []);
   const [user, setUser] = useSaved("user", null);
   const [theme, setTheme] = useSaved("theme", "light");
-  const [page, setPage] = useState(window.location.hash);
+  const navigate = useNavigate();
   const [search, setSearch] = useState("");
   const [category, setCategory] = useState("All");
+  const [products, setProducts] = useState([]);
+  const [categories, setCategories] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    fetch(`${API}/categories`)
+      .then((res) => (res.ok ? res.json() : []))
+      .then(setCategories)
+      .catch(() => {}); // the grid still works without the filter
+  }, []);
+
+  useEffect(() => {
+    let ignore = false; // skip a slow reply for an old category
+    setLoading(true);
+    setError("");
+    fetch(category === "All" ? `${API}?limit=30` : `${API}/category/${category}`)
+      .then((res) => {
+        if (!res.ok) throw new Error();
+        return res.json();
+      })
+      .then((data) => !ignore && setProducts(data.products))
+      .catch(() => !ignore && setError("Couldn't load products. Check your connection and reload."))
+      .finally(() => !ignore && setLoading(false));
+    return () => { ignore = true; };
+  }, [category]);
 
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
   }, [theme]);
-
-  useEffect(() => {
-    const onHash = () => {
-      setPage(window.location.hash);
-      window.scrollTo(0, 0);
-    };
-    window.addEventListener("hashchange", onHash);
-    return () => window.removeEventListener("hashchange", onHash);
-  }, []);
 
   // Circular reveal animation where the browser supports it
   const toggleTheme = () => {
@@ -110,7 +128,7 @@ function App() {
     setCart((prev) =>
       prev.some((item) => item.id === product.id)
         ? prev.map((item) => (item.id === product.id ? { ...item, qty: item.qty + 1 } : item))
-        : [...prev, { ...product, qty: 1 }]
+        : [...prev, { ...product, image: product.thumbnail, qty: 1 }]
     );
   };
 
@@ -127,10 +145,30 @@ function App() {
   const cartCount = cart.reduce((sum, item) => sum + item.qty, 0);
   const cartTotal = cart.reduce((sum, item) => sum + item.price * item.qty, 0);
 
-  const visibleProducts = products.filter(
-    (p) =>
-      p.title.toLowerCase().includes(search.trim().toLowerCase()) &&
-      (category === "All" || p.category === category)
+  const visibleProducts = products.filter((p) =>
+    p.title.toLowerCase().includes(search.trim().toLowerCase())
+  );
+
+  const home = (
+    <>
+      <h2>All Products</h2>
+      <input className="search" type="search" placeholder="Search products"
+        value={search} onChange={(e) => setSearch(e.target.value)} />
+      <select className="search" aria-label="Category" value={category}
+        onChange={(e) => setCategory(e.target.value)}>
+        <option value="All">All categories</option>
+        {categories.map((c) => (
+          <option key={c.slug} value={c.slug}>{c.name}</option>
+        ))}
+      </select>
+      {loading ? (
+        <p className="no-results">Loading products...</p>
+      ) : error ? (
+        <p className="no-results error" role="alert">{error}</p>
+      ) : (
+        <ProductGrid products={visibleProducts} onAddToCart={handleAddToCart} />
+      )}
+    </>
   );
 
   return (
@@ -141,28 +179,25 @@ function App() {
         onToggleTheme={toggleTheme}
         user={user}
         onLogout={() => setUser(null)}
-        onCartClick={() => (window.location.hash = "cart")}
+        onCartClick={() => navigate("/cart")}
       />
       <main className="container">
         {!user ? (
           <Login onLogin={setUser} />
-        ) : page === "#cart" ? (
-          <Cart cart={cart} total={cartTotal} onChangeQty={handleChangeQty} onRemove={handleRemove} />
         ) : (
-          <>
-            <h2>All Products</h2>
-            <input className="search" type="search" placeholder="Search products"
-              value={search} onChange={(e) => setSearch(e.target.value)} />
-            <div className="categories">
-              {categories.map((name) => (
-                <button key={name} className={name === category ? "chip active" : "chip"}
-                  onClick={() => setCategory(name)}>
-                  {name}
-                </button>
-              ))}
-            </div>
-            <ProductGrid products={visibleProducts} onAddToCart={handleAddToCart} />
-          </>
+          <Routes>
+            <Route path="/" element={home} />
+            <Route path="/product/:id" element={<ProductDetail onAddToCart={handleAddToCart} />} />
+            <Route path="/cart" element={
+              <Cart cart={cart} total={cartTotal} onChangeQty={handleChangeQty} onRemove={handleRemove} />
+            } />
+            <Route path="*" element={
+              <div className="no-results">
+                <h2>404: Page not found</h2>
+                <Link to="/">Go to the home page</Link>
+              </div>
+            } />
+          </Routes>
         )}
       </main>
       <Footer />
