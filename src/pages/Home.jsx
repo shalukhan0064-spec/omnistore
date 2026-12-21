@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import products from '../data/products.js'
 import ProductCard from '../components/ProductCard.jsx'
+import PromoBanner from '../components/PromoBanner.jsx'
 
 export default function Home() {
   const [query, setQuery] = useState('')
