@@ -244,3 +244,20 @@ input:disabled { opacity: 0.6; }
   background: #eba21c; color: #1a1305; }
 .promo div { display: grid; gap: 4px; }
 .promo button { border: 0; border-radius: 999px; padding: 8px 16px; background: #fff; color: #111; cursor: pointer; }
+
+.ad { position: relative; overflow: hidden; display: flex; justify-content: space-between; align-items: center;
+  gap: 1rem; padding: 1.5rem; margin-bottom: 1.25rem; border-radius: 18px; color: #fff;
+  background: linear-gradient(120deg, #6a11cb, #e5315d, #ff9f1c); background-size: 200% 200%;
+  animation: adMove 6s ease infinite; }
+.ad::after { content: ''; position: absolute; top: 0; left: -60%; width: 40%; height: 100%; pointer-events: none;
+  background: linear-gradient(90deg, transparent, rgba(255,255,255,.3), transparent); animation: shine 3s infinite; }
+.ad h2 { font-size: clamp(1.8rem, 8vw, 3rem); margin: .4rem 0 0; line-height: 1.1; }
+.ad em { font-style: normal; color: #ffe500; }
+.ad-tag { background: #fff; color: #e5315d; padding: 4px 10px; border-radius: 999px; font-size: .75rem; font-weight: 800; }
+.ad-code { border: 2px dashed #fff; background: rgba(0,0,0,.25); color: #fff; border-radius: 10px;
+  padding: .6rem 1rem; font: 800 1.1rem monospace; cursor: pointer; }
+.ad-code span { margin-left: .5rem; font: 600 .75rem sans-serif; color: #ffe500; }
+.ad-art { font-size: clamp(3rem, 14vw, 6rem); animation: float 2.5s ease-in-out infinite; }
+@keyframes adMove { 50% { background-position: 100% 50%; } }
+@keyframes shine { to { left: 130%; } }
+@keyframes float { 50% { transform: translateY(-10px) rotate(6deg); } }
